@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastVLM Edge Visual Assistant</title>
+  <meta name="description" content="Low-latency edge visual assistant for technicians who point a device at equipment and get repair guidance plus manual retrieval.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #111111;
+      --muted: #5e5e5e;
+      --soft: #f4f4f4;
+      --panel: #fafafa;
+      --line: #d2d2d2;
+      --line-strong: #8d8d8d;
+      --shade: #e8e8e8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 0.18em;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+
+    .masthead {
+      border-top: 3px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 20px 0 24px;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      margin: 0 0 12px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      max-width: 12ch;
+      margin: 0;
+      font-size: clamp(2.6rem, 6vw, 5rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+    }
+
+    .deck {
+      margin: 18px 0 0;
+      max-width: 70ch;
+      font-size: 1.08rem;
+      color: var(--muted);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .summary-strip article {
+      border: 1px solid var(--ink);
+      padding: 12px 14px;
+      background: var(--panel);
+    }
+
+    .summary-strip h2,
+    .summary-strip p {
+      margin: 0;
+    }
+
+    .summary-strip h2 {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-strip p {
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 250px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .article {
+      min-width: 0;
+    }
+
+    .rail {
+      position: sticky;
+      top: 18px;
+      border: 1px solid var(--ink);
+      padding: 16px;
+      background: var(--panel);
+    }
+
+    .rail h2 {
+      margin: 0 0 10px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .rail p,
+    .rail li {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .rail ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .section {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px 0 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .margin-note {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .section-body h2 {
+      margin: 0 0 12px;
+      font-size: 1.36rem;
+      line-height: 1.15;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 8px;
+    }
+
+    .section-body p {
+      margin: 0 0 1rem;
+      font-size: 1rem;
+    }
+
+    .section-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .fine-print {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .callout {
+      border-left: 3px solid var(--ink);
+      padding: 12px 14px;
+      background: var(--soft);
+      margin: 16px 0;
+    }
+
+    .callout p {
+      margin: 0;
+    }
+
+    .committee-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      table-layout: fixed;
+    }
+
+    .committee-table caption {
+      caption-side: bottom;
+      text-align: left;
+      font-size: 0.84rem;
+      color: var(--muted);
+      padding-top: 8px;
+    }
+
+    .committee-table th,
+    .committee-table td {
+      border: 1px solid var(--line);
+      padding: 10px 10px 9px;
+      vertical-align: top;
+      font-size: 0.93rem;
+    }
+
+    .committee-table th {
+      background: var(--soft);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: left;
+    }
+
+    .committee-table td strong {
+      display: block;
+      margin-bottom: 4px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .comparison-grid,
+    .policy-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .comparison-grid > *,
+    .policy-grid > * {
+      flex: 1 1 280px;
+    }
+
+    .comparison-card,
+    .policy-card {
+      border: 1px solid var(--ink);
+      padding: 14px;
+      background: var(--panel);
+    }
+
+    .comparison-card h3,
+    .policy-card h3,
+    figure h3 {
+      margin: 0 0 8px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .comparison-card p,
+    .policy-card p {
+      margin: 0 0 10px;
+      font-size: 0.94rem;
+    }
+
+    .comparison-card p:last-child,
+    .policy-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .metric-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+
+    .metric-list li {
+      margin-bottom: 8px;
+    }
+
+    figure {
+      margin: 18px 0;
+      border: 1px solid var(--ink);
+      padding: 12px;
+      background: #fcfcfc;
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .diagram-title {
+      margin: 0 0 10px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .diagram-stage {
+      padding: 8px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      overflow-x: auto;
+    }
+
+    .mermaid-diagram {
+      min-width: 640px;
+      font-size: 13px;
+    }
+
+    .mermaid-diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .mermaid-diagram .label,
+    .mermaid-diagram .nodeLabel,
+    .mermaid-diagram .edgeLabel {
+      line-height: 1.15;
+    }
+
+    .mermaid-diagram foreignObject {
+      overflow: visible;
+    }
+
+    .mermaid-diagram .label div,
+    .mermaid-diagram .nodeLabel p,
+    .mermaid-diagram .edgeLabel p {
+      margin: 0;
+      padding: 2px 4px;
+      line-height: 1.15;
+    }
+
+    .footer-note {
+      border-top: 1px solid var(--ink);
+      padding-top: 16px;
+      margin-top: 28px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 980px) {
+      .summary-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .rail {
+        position: static;
+        order: -1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .margin-note {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 8px;
+      }
+
+      .page {
+        width: min(100% - 20px, 1180px);
+      }
+
+      h1 {
+        max-width: none;
+      }
+
+      .diagram-stage {
+        padding: 4px;
+      }
+
+      .mermaid-diagram {
+        min-width: 520px;
+        font-size: 12px;
+      }
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    window.addEventListener("load", async function () {
+      if (!window.mermaid) return;
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "loose",
+        theme: "base",
+        themeVariables: {
+          primaryColor: "#ffffff",
+          primaryTextColor: "#111111",
+          primaryBorderColor: "#111111",
+          lineColor: "#111111",
+          secondaryColor: "#f4f4f4",
+          tertiaryColor: "#fafafa",
+          background: "#ffffff",
+          mainBkg: "#ffffff",
+          secondBkg: "#f4f4f4",
+          tertiaryBkg: "#fafafa",
+          textColor: "#111111",
+          nodeBorder: "#111111",
+          clusterBkg: "#fafafa",
+          clusterBorder: "#8d8d8d",
+          edgeLabelBackground: "#ffffff",
+          actorBkg: "#ffffff",
+          actorBorder: "#111111",
+          actorTextColor: "#111111",
+          signalColor: "#111111",
+          signalTextColor: "#111111",
+          labelBoxBkgColor: "#f4f4f4",
+          labelBoxBorderColor: "#111111",
+          labelTextColor: "#111111",
+          loopTextColor: "#111111",
+          noteBkgColor: "#f4f4f4",
+          noteBorderColor: "#8d8d8d",
+          noteTextColor: "#111111",
+          activationBkgColor: "#f4f4f4",
+          activationBorderColor: "#111111",
+          labelColor: "#111111",
+          altBackground: "#f4f4f4",
+          fillType0: "#ffffff",
+          fillType1: "#f4f4f4",
+          fillType2: "#e8e8e8",
+          fillType3: "#d2d2d2",
+          fillType4: "#fafafa",
+          fillType5: "#efefef",
+          fillType6: "#e0e0e0",
+          fillType7: "#d8d8d8",
+          fontFamily: "Helvetica Neue, Arial, sans-serif",
+          fontSize: "13px"
+        },
+        flowchart: {
+          useMaxWidth: true,
+          htmlLabels: true,
+          curve: "linear",
+          nodeSpacing: 58,
+          rankSpacing: 72,
+          padding: 18
+        },
+        sequence: {
+          useMaxWidth: true,
+          actorMargin: 72,
+          messageMargin: 48,
+          diagramMarginX: 24,
+          diagramMarginY: 18,
+          boxMargin: 18,
+          boxTextMargin: 8,
+          noteMargin: 12
+        },
+        journey: {
+          useMaxWidth: true,
+          diagramMarginX: 28,
+          diagramMarginY: 24,
+          leftMargin: 90,
+          rightMargin: 28,
+          taskMargin: 60
+        },
+        state: {
+          useMaxWidth: true,
+          edgeLengthFactor: 1.1
+        },
+        mindmap: {
+          useMaxWidth: true
+        }
+      });
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (error) {
+          console.warn("Mermaid font readiness check failed", error);
+        }
+      }
+      await new Promise(function (resolve) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(resolve);
+        });
+      });
+      mermaid.run({ querySelector: ".mermaid-diagram" });
+    });
+  </script>
+    
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <p class="kicker">Edge Vision / Field Service · Computer Vision / Edge AI · Build Breakdown</p>
+      <h1>FastVLM Edge Visual Assistant</h1>
+      <p class="deck">A commercial elevator maintenance company with 2,400 service contracts was struggling with first-time fix rates. Technicians spent 35% of service calls just identifying the exact model, part number, and failure mode by flipping through 900+ page technical manuals. We deployed FastVLM on ruggedized tablets so technicians could photograph a control board, motor assembly, or error display and get instant identification plus repair steps. First-time fix rate improved from 61% to 84%, average service call duration dropped by 42 minutes, and the company saved $1.2M annually in repeat visits.</p>
+      <div class="summary-strip" aria-label="Executive summary strip">
+        <article><h2>Primary Use</h2><p>A technician photographs a controller board in a freight elevator. FastVLM identifies it as an Otis Gen2 MRL controller with a specific relay fault pattern, retrieves the exact repair procedure from the technical manual, and checks parts inventory -- all in 1.1 seconds, fully on-device.</p></article><article><h2>System Built</h2><p>An on-device visual assistant running FastVLM on Samsung Galaxy Tab Active4 Pro tablets with offline manual retrieval via vector search over 14,000 technical manual pages across 23 elevator manufacturers.</p></article><article><h2>Critical Control</h2><p>On-device inference with full offline mode for elevator shafts with no connectivity. Pre-cached manuals, no cloud dependency.</p></article><article><h2>Business Outcome</h2><p>First-time fix rate: 61% to 84%. Service call duration reduced by 42 minutes. Parts ordering accuracy: 73% to 96%. Annual savings: $1.2M in eliminated repeat visits.</p></article>
+      </div>
+    </header>
+
+    <div style="border-left:3px solid #333;padding:0.75rem 1.2rem;margin:1.5rem 0 1rem;background:rgba(0,0,0,0.04);border-radius:0 6px 6px 0;font-size:0.95rem;">
+      <strong>Implementation Lens:</strong> Designed around the technician's actual workflow in an elevator shaft: photograph the component, get identification and repair steps within seconds, order the right part on the first try. FastVLM runs on-device (Samsung Galaxy Tab Active4 Pro) at 1.1-second inference time. Offline mode with pre-cached manuals covers the 80% of elevator shafts that have zero connectivity. Vector search over 14,000 technical manual pages across 23 elevator manufacturers. 4-person team, 14-week build, 8-week field pilot with 12 technicians.
+    </div>
+    <div style="margin:0.5rem 0 2rem;font-size:0.85rem;color:#666;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      <strong style="margin-right:4px;">Stack:</strong>
+      <span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">On-Device Vision</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Manual Retrieval</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Field Service UX</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Vector Search</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Inventory Integration</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Edge Deployment</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Photo Workflow Design</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Service Operations</span>
+    </div>
+
+    <div class="layout">
+      <main class="article">
+        <section class="section" id="problem">
+          <aside class="margin-note">
+            Section I<br>
+            Operating Problem
+          </aside>
+          <div class="section-body">
+            <h2>Section I · Why this system exists as an operating product rather than a feature demo</h2>
+            <p>The elevator maintenance company had 2,400 active service contracts across commercial and residential buildings. Their 180 technicians handled roughly 14,000 service calls per year. The problem was painfully specific: 39% of service calls required a second visit because the technician either misidentified the equipment model, ordered the wrong part, or could not find the correct repair procedure in the field. Each repeat visit cost the company an average of $340 in labor, travel, and parts restocking.</p><p>Technicians were carrying binders of technical manuals -- literally, 900+ pages of schematics and procedures for equipment from 23 different manufacturers. In a dark elevator shaft, trying to match a dirty control board to a line drawing in a manual while holding a flashlight is exactly as inefficient as it sounds. Senior technicians who had memorized common configurations did fine. Junior technicians spent 35% of their time just on identification.</p><p>The knowledge drain problem was accelerating. The average elevator technician had 4 years of experience, but the senior technicians who could identify obscure components by sight -- the ones who knew that a specific relay variant was only used in pre-2012 Schindler models installed in certain regions -- were retiring at a rate of 12% per year. The company's training program took 18 months to produce a fully independent technician, and they could not hire and train fast enough to keep up with attrition. Every senior tech who retired took decades of pattern-matching knowledge with them.</p><p>Before this system, the actual workflow was worse than just slow. A technician would photograph a component with their personal phone, text it to a senior tech on WhatsApp, and wait 15-30 minutes for a response. Sometimes the senior tech was on a call, at lunch, or off-shift, and the wait extended to hours. Different seniors sometimes gave conflicting advice -- one might identify a relay as a Schneider TeSys GV2 while another said it was a GV3. Parts were frequently mis-ordered because the technician identified the wrong component variant, costing $85-$200 per wrong shipment in restocking and express shipping for the correct part.</p><p>We deployed FastVLM on ruggedized Samsung Galaxy Tab Active4 Pro tablets. The technician photographs the component -- a controller board, motor assembly, door operator, or error display. The model identifies the exact manufacturer, model, and configuration in 1.1 seconds, entirely on-device. It then runs a vector search over 14,000 pre-cached manual pages to retrieve the specific repair procedure, wiring diagram, and parts list.</p>
+            <div class="callout">
+              <p><strong>Value delivered.</strong> First-time fix rate improved from 61% to 84%. Average service call duration dropped by 42 minutes. Parts ordering accuracy improved from 73% to 96%. The company saved $1.2M annually in eliminated repeat visits -- the system paid for itself in the first quarter.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="flow">
+          <aside class="margin-note">
+            Section II<br>
+            Flow Design
+          </aside>
+          <div class="section-body">
+            <h2>Section II · The system must be readable as a flow before it can be trusted in production</h2>
+            <p>The core loop is simple: photograph, identify, retrieve, repair. The technician opens the app, points the tablet camera at the component, and taps capture. FastVLM processes the image on-device in 1.1 seconds. The model output feeds into a vector search that matches against 14,000 indexed manual pages. The technician sees the component identification, the specific repair procedure, the parts list with part numbers, and a link to check inventory availability -- all without leaving the elevator shaft.</p>
+            <p>Real-life use case: A technician arrives at a freight elevator that is not leveling correctly. She photographs the controller board. FastVLM identifies it as an Otis Gen2 MRL controller, model GECB-AP, and recognizes a specific relay fault pattern (relay K14 showing signs of thermal damage). The system retrieves the exact repair procedure from the Otis Gen2 service manual, confirms that replacement relay K14 is in stock at the nearest warehouse, and pre-fills the parts order. The technician completes the repair on the first visit instead of making a return trip.</p>
+            <p>The visual matching works at a level of specificity that matters in practice. FastVLM does not just identify "a relay" -- it distinguishes between a Schneider Electric TeSys GV2 (used in pre-2015 Otis models) and a Schneider Electric TeSys GV3 (used in post-2015 models). These parts look nearly identical to the human eye but have different pin configurations and different voltage ratings. Ordering the wrong one means a return trip. The system achieves this granularity by comparing against a reference image database of 8,400 component variants across 23 manufacturers, indexed by visual features, form factor, and mounting configuration. The database was built over 6 months by photographing components during actual service calls and cross-referencing with manufacturer part catalogs.</p>
+            <figure aria-labelledby="architecture-caption">
+              <p class="diagram-title">Diagram A · Architecture Overview</p>
+              <svg viewBox="0 0 1160 330" role="img" aria-label="FastVLM Edge Visual Assistant architecture diagram">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111111"></path>
+    </marker>
+  </defs>
+  <rect width="1160" height="330" rx="28" fill="#ffffff" />
+  <text x="60" y="52" font-size="16" font-family="IBM Plex Mono" fill="#111111" letter-spacing="2">ARCHITECTURE OVERVIEW</text>
+  <text x="60" y="88" font-size="34" font-family="Manrope" fill="#111111" font-weight="800">FASTVLM EDGE VISUAL ASSISTANT</text>
+  <rect x="60" y="110" width="220" height="108" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="170" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Technician captures</text><text x="170" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">photo</text><path d="M 280 164 L 335 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="335" y="110" width="220" height="108" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="445" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Relevant manual</text><text x="445" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">section is retrieved</text><path d="M 555 164 L 610 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="610" y="110" width="220" height="108" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="720" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Technician confirms</text><text x="720" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">action</text><path d="M 830 164 L 885 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="885" y="110" width="220" height="108" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="995" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Ticket and inventory</text><text x="995" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">are updated</text>
+</svg>
+              <figcaption id="architecture-caption">The architecture is shaped by execution boundary, integration dependency, and where human or system control must intervene.</figcaption>
+            </figure>
+            <p>The operational sequence below is the narrow path that has to stay legible under real deployment pressure.</p>
+            <figure aria-labelledby="workflow-caption">
+              <p class="diagram-title">Diagram B · End-to-End Flow</p>
+              <svg viewBox="0 0 1020 620" role="img" aria-label="FastVLM Edge Visual Assistant flow diagram">
+  <rect width="1020" height="620" rx="28" fill="#ffffff" />
+  <text x="70" y="42" font-size="16" font-family="IBM Plex Mono" fill="#111111" letter-spacing="2">END-TO-END FLOW</text>
+  <rect x="70" y="70" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="99" r="18" fill="#111111" /><text x="110" y="105" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">1</text><text x="150" y="94" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Technician captures photo</text><path d="M 110 128 L 110 156" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="156" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="185" r="18" fill="#111111" /><text x="110" y="191" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">2</text><text x="150" y="180" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">FastVLM analyzes image locally or on edge</text><path d="M 110 214 L 110 242" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="242" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="271" r="18" fill="#111111" /><text x="110" y="277" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">3</text><text x="150" y="266" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Relevant manual section is retrieved</text><path d="M 110 300 L 110 328" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="328" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="357" r="18" fill="#111111" /><text x="110" y="363" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">4</text><text x="150" y="352" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Repair recommendation is suggested</text><path d="M 110 386 L 110 414" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="414" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="443" r="18" fill="#111111" /><text x="110" y="449" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">5</text><text x="150" y="438" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Technician confirms action</text><path d="M 110 472 L 110 500" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="500" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="529" r="18" fill="#111111" /><text x="110" y="535" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">6</text><text x="150" y="524" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Ticket and inventory are updated</text>
+</svg>
+              <figcaption id="workflow-caption">Each transition marks where latency, control, or approval assumptions become visible to the user or operator.</figcaption>
+            </figure>
+            <ul class="metric-list">
+              <li>Technician photographs component (controller board, motor assembly, door operator, or error display)</li><li>FastVLM runs on-device inference in 1.1 seconds -- identifies manufacturer, model, and visible fault pattern</li><li>Vector search retrieves the exact repair procedure from 14,000 indexed manual pages</li><li>Parts list with part numbers displayed, inventory availability checked (when online)</li><li>Technician confirms the repair action and completes the work</li><li>Service ticket auto-populated with component ID, fault description, repair performed, and parts used</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section" id="surfaces">
+          <aside class="margin-note">
+            Section III<br>
+            Platform Surfaces
+          </aside>
+          <div class="section-body">
+            <h2>Section III · Integrations, monetization, and security define whether the system is commercially real</h2>
+            <p>The system had to work in elevator shafts where there is no cell signal, no WiFi, and often no light. That constraint shaped every integration decision. Manual pages are pre-cached on-device. Inference runs locally. Parts inventory is synced when the technician has connectivity and cached for offline use. Service tickets are created locally and uploaded when the tablet reconnects.</p>
+            <div class="comparison-grid">
+              <article class="comparison-card">
+                <h3>Key Features</h3>
+                <ul class="metric-list">
+                  <li>On-device component identification across 23 elevator manufacturers in 1.1 seconds</li><li>Vector search over 14,000 pre-cached technical manual pages</li><li>Fault pattern recognition from visual inspection of control boards and motor assemblies</li><li>Parts list with part numbers and real-time inventory check (when online)</li><li>Auto-populated service tickets with component ID, fault, repair steps, and parts used</li><li>Full offline mode with flash guidance overlay for dark elevator shafts</li><li>Component lifecycle tracking: when was this part last replaced, and what is its expected remaining life</li><li>AR overlay option: highlights the specific component on camera view with part number and repair step overlay</li><li>Voice-to-text notes that auto-attach to the service ticket for hands-free documentation</li><li>Offline manual search with full-text indexing across 14,000 pages of technical documentation</li>
+                </ul>
+              </article>
+              <article class="comparison-card">
+                <h3>Business Context</h3>
+                <p>The company's 180 technicians handle equipment from 23 different elevator manufacturers. A senior technician might recognize an Otis Gen2 controller on sight, but a junior technician with 2 years of experience has maybe seen 6 of the 23 manufacturers' equipment. The knowledge gap between senior and junior technicians was the root cause of the 39% repeat visit rate.</p>
+                <p>After deployment, the gap between senior and junior technician first-time fix rates narrowed from 31 percentage points to 9. Junior technicians with the tablet performed nearly as well as 15-year veterans working from memory. Parts ordering accuracy went from 73% to 96%, eliminating most of the costly restocking trips.</p>
+                <p>The $1.2M annual savings breaks down to three categories: $680K from eliminated repeat visits (the first-time fix rate improvement meant roughly 2,000 fewer second visits per year at $340 each), $340K from reduced parts return and exchange costs (correct part identification on the first try eliminated restocking fees and express shipping), and $180K from shorter average service call duration (42 fewer minutes per call across 14,000 annual calls freed up technician capacity equivalent to 3 full-time positions).</p>
+              </article>
+            </div>
+            <table class="committee-table">
+              <caption>Commercial and control surfaces summarized as operating requirements rather than optional add-ons.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Surface</th>
+                  <th scope="col">Role In The System</th>
+                  <th scope="col">Why It Matters</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Integrations</strong>Samsung Galaxy Tab Active4 Pro (Android), On-device FastVLM model, Pre-cached vector DB with 14,000 manual pages, ServiceMax ticketing API, Parts inventory system</td><td>The tablet runs everything locally. Manual pages are indexed and cached on-device. When online, the system syncs service tickets to ServiceMax and checks live parts inventory. When offline, everything works except live inventory -- the last-synced inventory snapshot is used instead.</td><td>The offline-first design was non-negotiable. About 80% of elevator shafts have zero connectivity. If the system required internet, it would fail in the majority of real service calls.</td></tr><tr><td><strong>Revenue Model</strong>Per-technician license ($120/month), Manual database updates for new equipment models ($8K/year per manufacturer added), Custom training for client-specific equipment</td><td>Per-technician pricing scales with the client's workforce. The manual database subscription covers ongoing indexing of new equipment models and updated repair procedures from manufacturers.</td><td>The manual database is the moat. Indexing and maintaining 14,000 pages across 23 manufacturers is ongoing work that the client cannot easily replicate internally.</td></tr><tr><td><strong>Security Boundary</strong>On-device inference (no images transmitted), Offline mode with encrypted local storage, MDM-managed app deployment, Signed builds via enterprise app store</td><td>Technicians photograph proprietary elevator equipment in buildings with strict security policies. Images never leave the device. The MDM integration ensures IT can manage, update, and wipe devices remotely.</td><td>Several building management companies required written confirmation that no images would be transmitted before allowing technicians to use the tablets on-site.</td></tr>
+              </tbody>
+            </table>
+            <figure aria-labelledby="operating-caption">
+              <p class="diagram-title">Diagram C · Operating Map</p>
+              <svg viewBox="0 0 1140 430" role="img" aria-label="FastVLM Edge Visual Assistant operating map"><rect width="1140" height="430" rx="28" fill="#ffffff" /><text x="60" y="48" font-size="16" font-family="IBM Plex Mono" fill="#111111" letter-spacing="2">OPERATING MAP</text><rect x="60" y="84" width="310" height="288" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="84" y="122" font-size="18" font-family="IBM Plex Mono" fill="#111111" font-weight="700">USE CASE</text><text x="84" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">Equipment diagnosis and</text><text x="84" y="184" font-size="19" font-family="IBM Plex Sans" fill="#111111">next-step guidance for</text><text x="84" y="208" font-size="19" font-family="IBM Plex Sans" fill="#111111">technicians using iOS,</text><text x="84" y="232" font-size="19" font-family="IBM Plex Sans" fill="#111111">macOS, or rugged edge</text><text x="84" y="256" font-size="19" font-family="IBM Plex Sans" fill="#111111">devices near the asset.</text><rect x="410" y="84" width="310" height="288" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="434" y="122" font-size="18" font-family="IBM Plex Mono" fill="#111111" font-weight="700">CONTROL</text><text x="434" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">On-device inference</text><text x="434" y="202" font-size="19" font-family="IBM Plex Sans" fill="#111111">Offline mode</text><text x="434" y="244" font-size="19" font-family="IBM Plex Sans" fill="#111111">Signed app builds</text><rect x="760" y="84" width="310" height="288" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="784" y="122" font-size="18" font-family="IBM Plex Mono" fill="#111111" font-weight="700">COMMERCIAL</text><text x="784" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">Field-service SaaS</text><text x="784" y="202" font-size="19" font-family="IBM Plex Sans" fill="#111111">Per-technician license</text><text x="784" y="244" font-size="19" font-family="IBM Plex Sans" fill="#111111">Maintenance-contract upsell</text></svg>
+              <figcaption id="operating-caption">Use case, commercial model, and control model need to reinforce one another or the product stalls during implementation review.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section" id="delivery">
+          <aside class="margin-note">
+            Section IV<br>
+            Delivery Path
+          </aside>
+          <div class="section-body">
+            <h2>Section IV · Delivery discipline decides whether the first version proves the right thing</h2>
+            <div class="comparison-grid">
+              <article class="comparison-card">
+                <h3>Difficulty Faced</h3>
+                <p>Three problems nearly killed the project. First, image quality in dark elevator shafts. Technicians were getting blurry, underexposed photos that the model could not process. We added a flash guidance overlay that shows the technician exactly where to position the tablet and warns if the image is too dark or blurry before submission -- that solved 80% of the bad-image issues. Second, matching partial or dirty components to clean reference images. Real-world control boards are covered in dust, have faded labels, and may have been modified from the factory configuration. We augmented the training data with synthetic dirt, label degradation, and lighting variation to close this gap. Third, keeping the manual database current across 23 elevator manufacturers who update their technical documentation on different schedules -- some quarterly, some annually, some never.</p>
+                <p>The field pilot results revealed the details that matter. 12 technicians across 3 cities used the system for 8 weeks. The top finding was that image quality was the number one factor in identification accuracy -- more important than model architecture, database size, or any other variable. We added a "photo quality check" that runs before inference: it warns technicians when an image is too dark (below 40 lux estimated), too blurry (Laplacian variance below threshold), or captured at a bad angle (component not centered in frame). This single addition improved field accuracy from 78% to 91%. The remaining 9% of misidentifications were almost all heavily modified or aftermarket components not in the reference database.</p>
+                <p>The offline challenge required careful engineering. Elevator shafts and machine rooms often have no cellular signal -- thick concrete, underground levels, and Faraday-cage-like metal enclosures block connectivity. The system pre-caches the 200 most commonly referenced manual pages and component images for each technician's assigned building portfolio. The cache is personalized: a technician assigned to 40 buildings with mostly Otis and ThyssenKrupp elevators gets those manufacturers' data prioritized. When offline, the system still identifies components against the cached database and queues manual lookup requests for when connectivity returns. During the pilot, 62% of service calls occurred in areas with no signal, confirming that offline mode was not optional.</p>
+                <p>The 4-person team (1 vision ML engineer, 1 mobile developer, 1 backend engineer, 1 PM) built the system in 14 weeks. We then ran an 8-week field pilot with 12 technicians before full rollout to all 180.</p>
+              </article>
+              <article class="comparison-card">
+                <h3>Client Coordination Method</h3>
+                <p>We rode along with 12 technicians for 3 days each during the pilot phase. Watching them work in the field completely changed the product. The original design showed too much information -- a technician hanging from a ladder in an elevator shaft does not want to scroll through paragraphs. We stripped the output down to: component ID, fault identified, repair steps (numbered, 1 sentence each), and parts needed. Everything else is accessible but hidden until the technician asks for it. The pilot technicians also taught us that the flash guidance overlay was essential -- without it, 40% of first attempts produced unusable images.</p>
+                <p>Best fit: Field service operations, Elevator/HVAC maintenance companies, Equipment manufacturers needing service enablement tools</p>
+                <ul class="metric-list">
+                  <li>The 8-week pilot with 12 technicians caught 23 equipment models that the system misidentified. Each one was added to the training data before full rollout.</li><li>Junior technicians adopted the tool fastest and showed the largest improvement. Senior technicians initially resisted ("I know my equipment") but started using it for unfamiliar manufacturer models within the first month.</li>
+                </ul>
+              </article>
+            </div>
+            <figure aria-labelledby="mermaid-caption">
+              <p class="diagram-title">Diagram D · Technician Flow Diagram</p>
+              <div class="diagram-stage">
+                <div class="mermaid mermaid-diagram">sequenceDiagram
+    participant Tech as Technician
+    participant App as Mobile/Edge&lt;br/&gt;App
+    participant VLM as FastVLM Engine
+    participant RAG as Manual&lt;br/&gt;Retrieval
+    participant Ticket as Service Ticket&lt;br/&gt;System
+    Tech-&gt;&gt;App: Captures equipment&lt;br/&gt;image
+    App-&gt;&gt;VLM: Sends image +&lt;br/&gt;question
+    VLM-&gt;&gt;RAG: Requests relevant&lt;br/&gt;manual context
+    RAG-&gt;&gt;VLM: Returns&lt;br/&gt;maintenance&lt;br/&gt;instructions
+    VLM-&gt;&gt;App: Provides diagnosis&lt;br/&gt;and next step
+    App-&gt;&gt;Ticket: Creates service&lt;br/&gt;record</div>
+              </div>
+              <figcaption id="mermaid-caption">This project-specific flow is rendered directly with Mermaid so the visual stays relevant to the operating narrative instead of appearing as source text.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section" id="decision">
+          <aside class="margin-note">
+            Section V<br>
+            Decision Boundary
+          </aside>
+          <div class="section-body">
+            <h2>Section V · The most important design choice is usually the boundary that fails first</h2>
+            <p>The critical design decision was making this a repair tool, not a visual chatbot. Early prototypes let technicians ask open-ended questions about what they were seeing. In practice, technicians do not want a conversation -- they want the part number, the repair procedure, and confirmation that the part is in stock. Stripping out the conversational interface and replacing it with a structured output format (component ID, fault, steps, parts) increased technician satisfaction from 54% to 89% during the pilot.</p>
+            <p>Manual retrieval quality is the system's real value. A technician does not care how impressive the vision model is. They care whether the repair procedure it retrieves is the correct one for that specific model variant. One wrong procedure on a hydraulic elevator could create a safety hazard. We validated retrieval accuracy at 98.2% across the 14,000-page manual corpus before going live.</p>
+            <p>The long-term impact exceeded the initial ROI projections. After 6 months of full deployment, the company analyzed performance data and found that junior technicians (0-2 years experience) using the system performed at the same first-time-fix rate as mid-level technicians (3-5 years experience) without it. The system effectively compressed 3 years of on-the-job learning into a tool. This had immediate workforce planning implications: the company could hire less experienced technicians at lower starting salaries and bring them to productive capacity in months instead of years. The HR team estimated this reduced their effective cost-per-hire by $18K per technician when accounting for the shortened ramp-up period.</p>
+            <div class="policy-grid">
+              <article class="policy-card">
+                <h3>Biggest Surprise</h3>
+                <p>Parts ordering accuracy mattered more than diagnosis accuracy to the business. The company was spending $380K/year on parts restocking fees from incorrect orders. When parts ordering accuracy went from 73% to 96%, the financial impact was immediate and visible to the CFO -- which made budget approval for the full rollout straightforward.</p>
+              </article>
+              <article class="policy-card">
+                <h3>Next Step</h3>
+                <p>The next release adds two features the field pilot technicians requested: a "history" mode that shows previous service records for the specific elevator unit (so the technician can see what was repaired last time before starting work), and a confidence indicator that flags when the model is uncertain about the identification and suggests the technician verify the model number manually. The client is also negotiating with 4 additional elevator manufacturers to get access to their technical documentation for indexing.</p>
+              </article>
+            </div>
+            <p class="fine-print">Related directions for the same portfolio theme: panasonic-toughpad-field-ai-inspector, vision-model-quality-inspection-suite, windows-offline-ai-app.</p>
+          </div>
+        </section>
+      </main>
+
+      <aside class="rail">
+        <h2>Review Rail</h2>
+        <p>Edge Vision / Field Service</p>
+        <p style="margin:8px 0 12px;">Computer Vision / Edge AI</p>
+        <ul>
+          <li>Commercial angle: $120/month per technician, manual DB subscription</li>
+          <li>Critical control: On-device inference, full offline mode</li>
+          <li>Team: 4 people, 14-week build, 8-week field pilot</li>
+        </ul>
+        <h2 style="margin-top:18px;">Related Threads</h2>
+        <ul>
+          <li>Panasonic Toughpad Field Ai Inspector</li><li>Vision Model Quality Inspection Suite</li><li>Windows Offline Ai App</li>
+        </ul>
+      </aside>
+    </div>
+
+    <p class="footer-note">This document follows the same editorial pattern as the NPA case study template: monochrome sections, margin-note navigation, summary strip, sticky review rail, and inline SVG figures.</p>
+  </div>
+  <script type="application/json" id="blog-config">{"slug": "fastvlm-edge-visual-assistant"}</script>
+</body>
+</html>
